@@ -1,0 +1,87 @@
+name: Skill Icons
+
+on:
+  schedule:
+    - cron: "0 0 * * 0"
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/skill-icons.yaml"
+
+permissions:
+  contents: write
+
+jobs:
+  skill-icons:
+    runs-on: ubuntu-latest
+    services:
+      skill-icons:
+        image: lelouchfr/skill-icons:latest
+        ports:
+          - 8080:8080
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate skill-icons.svg
+        env:
+          PERLINE: "10"
+          ICONS: |
+            ansible
+            apptainer
+            argocd
+            astro
+            aws
+            bash
+            cloudflare
+            daisyui
+            datadog
+            docker
+            fastapi
+            firebase
+            gcp
+            git
+            github
+            githubactions
+            go
+            graphql
+            grafana
+            hono
+            kubernetes
+            linux
+            mysql
+            neovim
+            nextjs
+            nginx
+            nodejs
+            npm
+            pnpm
+            podman
+            prometheus
+            pytorch
+            py
+            react
+            terraform
+            ts
+            turborepo
+            ubuntu
+            vim
+            workers
+            yarn
+            zustand
+        run: |
+          icons=$(printf '%s\n' "$ICONS" | awk 'NF {print $1}' | paste -sd, -)
+          curl -fsSL --retry 10 --retry-all-errors --retry-connrefused --retry-delay 2 \
+            "http://localhost:8080/api/icons?i=${icons}&perline=${PERLINE}" \
+            -o skill-icons.svg
+          grep -q "<svg" skill-icons.svg
+
+      - name: Commit and push if changed
+        run: |
+          if [ -n "$(git status --porcelain skill-icons.svg)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add skill-icons.svg
+            git commit -m "Update skill-icons.svg [skip ci]"
+            git push
+          fi
